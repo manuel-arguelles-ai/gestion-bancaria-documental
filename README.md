@@ -1,6 +1,6 @@
 # Gestión Bancaria Documental
 
-Agente de tipo **workflow** que concilia cartas fianza contra el Registro de Garantías de Tesorería. Se inspira en el caso público de automatizar «Billetes Retenidos» en un banco: procesar Excel y PDF, ejecutar ETL, consolidar en una base y conciliar con reglas de negocio, mientras el analista se concentra en revisar excepciones.
+Agente de tipo **workflow** que concilia cartas fianza contra el Registro de Garantías de Tesorería. Se inspira en un caso típico de conciliación documental bancaria: procesar Excel y PDF, ejecutar ETL, consolidar en una base y conciliar con reglas de negocio, mientras el analista se concentra en revisar excepciones.
 
 Todo el caso es **sintético**: entidad ficticia («Banco Andino Demo»), documentos generados y ninguna credencial en el repo.
 
@@ -13,11 +13,11 @@ Vista resumida, exportada del visor de draw.io. Los diagramas editables están e
 1. **Ingesta** una bandeja de PDF y el Excel de Tesorería (idempotente por `sha256`) y **lee cada PDF por capas** para recuperar el máximo texto: nativo por bloques (PyMuPDF), OCR (Tesseract) y visión del modelo ([detalle](#lectura-de-pdf-recuperación-por-capas)).
 2. **Clasifica y extrae** con un *workflow de Microsoft Foundry*: carta fianza, oficio de liberación u otro. Si es carta fianza, devuelve sus campos en JSON estricto, aunque el PDF venga en español, en inglés o con formatos distintos.
 3. **Verifica el anclaje**: número, monto y fecha extraídos deben aparecer en el texto leído. Si no, relee con visión; si sigue sin anclar, el documento pasa a revisión humana (`LECTURA_DUDOSA`) en vez de entrar como dato falso.
-3. **Carga** documentos y cartas en Postgres, con el método de lectura y la confianza de cada uno.
-4. **Concilia** con reglas puras y auditables: monto, moneda, vencimiento, beneficiario, duplicadas, vencidas, por vencer, no registradas y registros sin carta.
-5. **Explica las excepciones**: recupera las políticas internas con búsqueda vectorial (pgvector) y un agente de Foundry propone la acción, citando solo las políticas recuperadas.
-6. **Deja la decisión al analista** (`gbd revisar`): aprobar, rechazar o escalar. El agente propone y nunca resuelve solo.
-7. **Consulta de agencias** por una API de solo lectura (rol `gbd_lector`), sin acceso al texto de los documentos.
+4. **Carga** documentos y cartas en Postgres, con el método de lectura y la confianza de cada uno.
+5. **Concilia** con reglas puras y auditables: monto, moneda, vencimiento, beneficiario, duplicadas, vencidas, por vencer, no registradas y registros sin carta.
+6. **Explica las excepciones**: recupera las políticas internas con búsqueda vectorial (pgvector) y un agente de Foundry propone la acción, citando solo las políticas recuperadas.
+7. **Deja la decisión al analista** (`gbd revisar`): aprobar, rechazar o escalar. El agente propone y nunca resuelve solo.
+8. **Consulta de agencias** por una API de solo lectura (rol `gbd_lector`), sin acceso al texto de los documentos.
 
 ## Por qué un workflow y no un agente autónomo
 
@@ -38,7 +38,7 @@ Los agentes y el workflow se publican con el SDK y quedan en **Build → Agents*
 |---|---|
 | ![Agentes](docs/img/foundry-agentes.png) | ![Workflow](docs/img/foundry-workflow.png) |
 
-> **Aviso importante.** Microsoft anunció que **retirará los workflows de Foundry el 1 de diciembre de 2026** y recomienda Microsoft Agent Framework. Por eso este proyecto separa los dos niveles: la orquestación local ya usa Agent Framework (`src/gbd/workflow/graph.py`), y el workflow declarativo de Foundry (`agents/workflow-documental.yaml`) es un YAML portable. Después de esa fecha, la ruta de migración es desplegar la orquestación como *hosted agent* con esta misma imagen. Con ese cambio la base debe ser alcanzable desde la nube, por ejemplo Azure Database for PostgreSQL con pgvector.
+> **Aviso importante.** Microsoft anunció que **retiraría los workflows de Foundry el 1 de diciembre de 2026** (esa fecha ya pasó: comprueba el estado vigente en la documentación de Microsoft) y recomienda Microsoft Agent Framework. Por eso este proyecto separa los dos niveles: la orquestación local ya usa Agent Framework (`src/gbd/workflow/graph.py`), y el workflow declarativo de Foundry (`agents/workflow-documental.yaml`) es un YAML portable. Después de esa fecha, la ruta de migración es desplegar la orquestación como *hosted agent* con esta misma imagen. Con ese cambio la base debe ser alcanzable desde la nube, por ejemplo Azure Database for PostgreSQL con pgvector.
 
 ## Lectura de PDF: recuperación por capas
 
